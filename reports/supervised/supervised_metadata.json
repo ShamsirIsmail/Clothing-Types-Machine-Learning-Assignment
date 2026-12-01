@@ -1,0 +1,77 @@
+{
+    "project": "Clothing Types Image Classification",
+    "course": "SAIA 2113 - Machine Learning",
+    "phase": "Supervised Learning",
+    "model": {
+        "architecture": "MobileNetV2",
+        "pretrained_weights": "ImageNet",
+        "selected_model": "Fine-Tuned MobileNetV2",
+        "number_of_classes": 5,
+        "input_shape": [
+            224,
+            224,
+            3
+        ],
+        "input_dtype": "uint8",
+        "model_sha256": "be2d2bfa9c0ab7af09ca16074f0e50eb4c4024c9c0a65d452d9fabc678a60d3e"
+    },
+    "dataset": {
+        "total_images": 600,
+        "training_images": 420,
+        "validation_images": 90,
+        "testing_images": 90,
+        "split_ratio": "70:15:15",
+        "random_seed": 42
+    },
+    "experiments": {
+        "hyperparameter_configurations": 9,
+        "fine_tuning_experiments": 1,
+        "best_tuning_experiment": "EXP_09",
+        "fine_tuning_best_epoch": 12,
+        "selection_metric": "macro_f1_score",
+        "checkpoint_monitor": "val_loss"
+    },
+    "test_performance": {
+        "model": "Fine-Tuned MobileNetV2",
+        "test_images": 90,
+        "correct_predictions": 86,
+        "incorrect_predictions": 4,
+        "test_accuracy": 0.9555555555555556,
+        "macro_precision": 0.9567251461988304,
+        "macro_recall": 0.9555555555555555,
+        "macro_f1_score": 0.9558472758472758,
+        "test_loss": 0.15860103070735931,
+        "validation_accuracy": 0.9444444444444444,
+        "validation_macro_f1": 0.9444101244101244,
+        "model_path": "models/supervised/selection/final_supervised_model.keras",
+        "model_sha256": "be2d2bfa9c0ab7af09ca16074f0e50eb4c4024c9c0a65d452d9fabc678a60d3e"
+    },
+    "hardware": {
+        "hyperparameter_EXP_01_to_EXP_04": "CPU",
+        "hyperparameter_EXP_06": "CPU",
+        "hyperparameter_EXP_07_to_EXP_09": "Tesla T4",
+        "fine_tuning": "Tesla T4"
+    },
+    "environment": {
+        "python_version": "3.13.16",
+        "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+        "libraries": {
+            "numpy": "2.4.6",
+            "pandas": "2.2.3",
+            "Pillow": "11.3.0",
+            "matplotlib": "3.10.0",
+            "scikit-learn": "1.6.1",
+            "tensorflow": "2.21.0",
+            "keras": "3.13.2",
+            "tqdm": "4.67.3",
+            "seaborn": "0.13.2"
+        }
+    },
+    "limitations": [
+        "Small curated dataset of 600 images.",
+        "Only five clothing categories are supported.",
+        "Prediction confidence is not calibrated.",
+        "Performance on external datasets is not established.",
+        "CPU and GPU training may introduce numerical variation."
+    ]
+}

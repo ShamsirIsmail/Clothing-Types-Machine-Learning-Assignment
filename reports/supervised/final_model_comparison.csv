@@ -1,0 +1,4 @@
+rank,model,model_type,validation_accuracy,macro_precision,macro_recall,macro_f1_score,validation_loss,model_path
+1,Fine-Tuned MobileNetV2,fine_tuned,0.9444444444444444,0.945545235638115,0.9444444444444443,0.9444101244101244,0.19421471655368805,models/supervised/fine_tuning/20261201_121142_446299/fine_tuned_best.keras
+2,Best Tuned MobileNetV2,tuned,0.9333333333333333,0.9360715514275887,0.9333333333333332,0.933238793857989,0.19833965599536896,models/supervised/selection/best_tuned_model.keras
+3,Baseline MobileNetV2,baseline,0.9333333333333333,0.9337805297557621,0.9333333333333332,0.932981552981553,0.21959525346755981,models/supervised/baseline/20261201_084822_143115/baseline_best.keras

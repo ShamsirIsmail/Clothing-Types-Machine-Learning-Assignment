@@ -1,0 +1,23 @@
+{
+    "selected_model": "Fine-Tuned MobileNetV2",
+    "selected_model_type": "fine_tuned",
+    "best_tuning_experiment": "EXP_09",
+    "validation_accuracy": 0.9444444444444444,
+    "macro_precision": 0.945545235638115,
+    "macro_recall": 0.9444444444444443,
+    "macro_f1_score": 0.9444101244101244,
+    "validation_loss": 0.19421471655368805,
+    "fine_tuning_learning_rate": 1e-05,
+    "fine_tuning_unfreeze_scope": 20,
+    "fine_tuning_completed_epochs": 15,
+    "fine_tuning_best_epoch": 12,
+    "fine_tuning_duration_seconds": 28.36,
+    "fine_tuning_batchnorm_frozen": true,
+    "fine_tuning_trainable_parameters": 1201285,
+    "fine_tuning_hardware": "Tesla T4",
+    "selection_metric": "macro_f1_score",
+    "tie_breaker": "validation_loss",
+    "random_seed": 42,
+    "test_images_used": 0,
+    "model_path": "models/supervised/selection/final_supervised_model.keras"
+}

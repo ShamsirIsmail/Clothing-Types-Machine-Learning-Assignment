@@ -1,0 +1,6 @@
+,t-shirt,pants,dress,shorts,outwear
+t-shirt,17,0,1,0,0
+pants,0,18,0,0,0
+dress,0,0,17,0,1
+shorts,0,0,0,17,1
+outwear,1,0,0,0,17

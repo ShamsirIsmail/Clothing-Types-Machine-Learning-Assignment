@@ -1,0 +1,36 @@
+{
+    "framework": "TensorFlow",
+    "tensorflow_version": "2.21.0",
+    "random_seed": 42,
+    "batch_size": 32,
+    "image_shape": [
+        224,
+        224,
+        3
+    ],
+    "image_dtype": "uint8",
+    "label_dtype": "int32",
+    "training_images": 420,
+    "validation_images": 90,
+    "testing_images": 90,
+    "training_batches": 14,
+    "validation_batches": 3,
+    "training_shuffle": true,
+    "validation_shuffle": false,
+    "testing_shuffle": false,
+    "shuffle_buffer_size": 420,
+    "reshuffle_each_iteration": true,
+    "training_cache": true,
+    "validation_cache": true,
+    "prefetch": "AUTOTUNE",
+    "drop_remainder": false,
+    "augmentation_location": "model",
+    "normalization_location": "model",
+    "normalization_range": [
+        -1,
+        1
+    ],
+    "test_dataset_reserved": true,
+    "validation_passed": 13,
+    "validation_total": 13
+}

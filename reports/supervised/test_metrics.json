@@ -1,0 +1,15 @@
+{
+    "model": "Fine-Tuned MobileNetV2",
+    "test_images": 90,
+    "correct_predictions": 86,
+    "incorrect_predictions": 4,
+    "test_accuracy": 0.9555555555555556,
+    "macro_precision": 0.9567251461988304,
+    "macro_recall": 0.9555555555555555,
+    "macro_f1_score": 0.9558472758472758,
+    "test_loss": 0.15860103070735931,
+    "validation_accuracy": 0.9444444444444444,
+    "validation_macro_f1": 0.9444101244101244,
+    "model_path": "models/supervised/selection/final_supervised_model.keras",
+    "model_sha256": "be2d2bfa9c0ab7af09ca16074f0e50eb4c4024c9c0a65d452d9fabc678a60d3e"
+}
