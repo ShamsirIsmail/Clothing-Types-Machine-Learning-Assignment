@@ -432,6 +432,141 @@ machine learning experiments.
 - Training-only online data augmentation
 - Final dataset integrity validation
 
+
+## Supervised Learning — MobileNetV2
+
+The supervised classification pipeline uses MobileNetV2
+with ImageNet pretrained weights, hyperparameter tuning,
+and partial backbone fine-tuning.
+
+![Accuracy](https://img.shields.io/badge/Test_Accuracy-95.56%25-0D9488)
+![F1](https://img.shields.io/badge/Macro_F1-95.58%25-blue)
+![Classes](https://img.shields.io/badge/Classes-5-orange)
+![Status](https://img.shields.io/badge/Status-Completed-success)
+
+### Model Development
+
+```mermaid
+flowchart TD
+    A[Processed Dataset] --> B[MobileNetV2 Baseline]
+    B --> C[Hyperparameter Tuning]
+    C --> D[Best Configuration: EXP_09]
+    D --> E[Partial Backbone Fine-Tuning]
+    E --> F[Validation-Based Model Selection]
+    F --> G[Independent Test Evaluation]
+    G --> H[Prediction Error Analysis]
+    H --> I[Exported Classification Model]
+```
+
+### Model Configuration
+
+| Parameter | Configuration |
+|---|---|
+| Architecture | MobileNetV2 |
+| Pretrained weights | ImageNet |
+| Input dimensions | 224 × 224 × 3 |
+| Output classes | 5 |
+| Best tuning experiment | EXP_09 |
+| Tuned learning rate | 0.003 |
+| Dropout rate | 0.5 |
+| Fine-tuning learning rate | 0.00001 |
+| Batch size | 32 |
+| Optimizer | Adam |
+| Model selection metric | Macro F1-score |
+| Random seed | 42 |
+
+### Model Performance Comparison
+
+| Model | Validation Accuracy | Macro F1 | Validation Loss |
+|---|---:|---:|---:|
+| Baseline MobileNetV2 | 93.33% | 93.30% | 0.2196 |
+| Hyperparameter Tuned | 93.33% | 93.32% | 0.1983 |
+| Fine-Tuned MobileNetV2 | **94.44%** | **94.44%** | **0.1942** |
+
+### Final Test Performance
+
+| Metric | Result |
+|---|---:|
+| Test Accuracy | **95.56%** |
+| Macro Precision | 95.67% |
+| Macro Recall | 95.56% |
+| Macro F1-Score | **95.58%** |
+| Test Loss | 0.1586 |
+| Correct Predictions | 86/90 |
+| Incorrect Predictions | 4/90 |
+
+### Confusion Matrix
+
+<p align="center">
+  <img src="assets/supervised/test_confusion_matrix.png" width="100%">
+</p>
+
+### Per-Class Performance
+
+<p align="center">
+  <img src="assets/supervised/test_class_performance.png" width="95%">
+</p>
+
+### Fine-Tuning Performance
+
+<p align="center">
+  <img src="assets/supervised/fine_tuning_learning_curves.png" width="95%">
+</p>
+
+<details>
+<summary><b>View Prediction Error Analysis</b></summary>
+
+<br>
+
+<p align="center">
+  <img src="assets/supervised/misclassified_images.png" width="75%">
+</p>
+
+Four test images were incorrectly classified.
+Possible contributing factors include clothing shape,
+visual similarity, fabric appearance, and background
+characteristics.
+
+Two incorrect predictions had confidence scores
+above 90%, highlighting potential model overconfidence.
+
+</details>
+
+<details>
+<summary><b>Model Export and Reproducibility</b></summary>
+
+<br>
+
+The final trained model was exported in Keras format.
+
+- Model size: 18.38 MB
+- Complete model package: 16.67 MB
+- Preprocessing validation: 10/10 samples matched
+- Model checksum: Verified
+- Archive integrity: Passed
+
+The exported package includes the trained model,
+reusable inference script, class mapping,
+preprocessing configuration, evaluation results,
+and software dependencies.
+
+</details>
+
+### Implementation Notebook
+
+[View Supervised Learning Notebook](notebooks/03_supervised_learning.ipynb)
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ShamsirIsmail/Clothing-Types-Machine-Learning-Assignment/blob/main/notebooks/03_supervised_learning.ipynb)
+
+### Limitations
+
+The model was evaluated on a small curated dataset
+containing five clothing categories. Performance on
+larger and more diverse external datasets has not
+been established.
+
+Prediction confidence does not guarantee correctness.
+
 ### Dataset Distribution
 
 | Clothing Type | Train | Validation | Test | Total |
