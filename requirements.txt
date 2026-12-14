@@ -1,0 +1,13 @@
+# Main environment for notebooks/01-03 (default "reuse saved artifacts" mode).
+# Versions match the original Colab runs (see requirements_original/).
+numpy==2.4.6
+pandas==2.2.3
+Pillow==11.3.0        # pinned: Pillow 13 changes 3 of 600 resized images slightly
+matplotlib==3.10.0
+seaborn==0.13.2
+scikit-learn==1.6.1
+scipy                 # Hungarian matching (linear_sum_assignment); Colab default
+threadpoolctl         # fixes K-Means thread count; Colab default
+tensorflow==2.21.0
+keras==3.13.2
+tqdm==4.67.3

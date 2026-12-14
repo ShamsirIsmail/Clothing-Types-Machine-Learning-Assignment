@@ -1,0 +1,9 @@
+# Only needed for RUN_FEATURE_EXTRACTION = True in 03_unsupervised_learning.ipynb.
+# torch/transformers match the Phase 1 environment. The original Phase 4 run did not
+# record torchvision or scikit-image versions, and the DINOv2 model revision was not
+# pinned, so re-extracted features may differ slightly from the saved ones.
+-r requirements.txt
+torch==2.14.1
+transformers==5.22.1
+torchvision
+scikit-image
