@@ -103,3 +103,7 @@ AI tools (ChatGPT and Claude) assisted with code, debugging, documentation and d
 - Universiti Teknologi Malaysia — Faculty of Artificial Intelligence
 - Alexey Grigorev — Clothing Dataset (Small)
 - Open-source Python and machine learning communities
+
+## Submission ZIP
+
+`scripts/make_submission_zip.py` builds the source-code ZIP from this repository and the Drive project folder. The ZIP contains the notebooks, the 600-image dataset (one folder per class), the saved model and results, and the requirements. Its top folder is a complete project root, so the notebooks run from `notebooks/` with relative paths. See the script's docstring for the Colab command.
