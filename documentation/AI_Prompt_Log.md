@@ -3,8 +3,8 @@
 **Project:** Clothing Types Image Classification  
 **Course:** SAIA 2113 — Machine Learning  
 **AI tools:** ChatGPT and Claude  
-**Phase:** 01 — Data Collection and Cleaning  
-**Notebook:** `01_data_collection.ipynb`
+**Phases covered:** 01 to 05 (original notebooks) and the final notebook refactoring  
+**Final notebooks:** `01_data_preparation.ipynb`, `02_supervised_learning.ipynb`, `03_unsupervised_learning.ipynb`
 
 ## Phase 1 — Data Collection and Cleaning
 
@@ -119,3 +119,56 @@ The generated code was executed in Google Colab, and the resulting outputs were 
 - The original cleaned dataset was preserved.
 - Data augmentation was configured for training only.
 - The processed dataset was successfully exported and its archive integrity was verified.
+
+## Phases 03 to 05 — Supervised Learning, Unsupervised Learning and Explainable AI
+
+**Notebooks:** `original/03_supervised_learning.ipynb`, `original/04_unsupervised_learning.ipynb`, `original/05_explainable_ai.ipynb`
+
+> **To be completed by the group.** Add a retrospective summary of the AI assistance used in these phases, in the same format as above (tool, purpose, prompt summary), and the human verification that was done. Only describe prompts that were actually used.
+
+## Final Refactoring — Three-Notebook Consolidation
+
+**Notebooks:** `01_data_preparation.ipynb`, `02_supervised_learning.ipynb`, `03_unsupervised_learning.ipynb`  
+**AI Tool:** Claude (Claude Code)  
+**Date:** 14 to 15 December 2026
+
+The entries below summarise the requests made to Claude. They are not verbatim prompts.
+
+### R01 — Project Audit
+
+**Purpose:** Check the existing project before changing anything.
+
+**Prompt summary:** Audit the existing notebooks, Drive artifacts and assignment brief without modifying any files. Verify the saved dataset, split, model and results, and list gaps against the rubric.
+
+### R02 — Data Preparation Notebook
+
+**Purpose:** Combine Phases 1 and 2 into one notebook.
+
+**Prompt summary:** Consolidate data collection, cleaning and preprocessing into a clean notebook with relative paths. Keep the same 600 images, labels, split, preprocessing and augmentation, reuse saved artifacts by default, and verify that they reproduce exactly.
+
+### R03 — Supervised Learning Notebook
+
+**Purpose:** Combine Phase 3 and the Grad-CAM part of Phase 5.
+
+**Prompt summary:** Consolidate MobileNetV2 training, tuning, fine-tuning, test evaluation and Grad-CAM into one notebook. Keep the same architecture, hyperparameters, saved weights and Grad-CAM samples and layer, and do not retrain by default. Provide evidence and guiding questions for the Grad-CAM interpretation, but do not write the interpretation.
+
+### R04 — Unsupervised Learning Notebook
+
+**Purpose:** Consolidate Phase 4 and add the comparison with the supervised model.
+
+**Prompt summary:** Consolidate feature extraction, K-Means, optimal K selection, cluster evaluation and feature optimization, using the saved features and configurations. Report both the optimal K and K = 5. Add a supplementary experiment that fits K-Means on the training images only, maps clusters to classes with training labels, and compares it with MobileNetV2 on the same test images.
+
+### R05 — Submission Documentation
+
+**Purpose:** Prepare the repository for submission.
+
+**Prompt summary:** Update the README, requirements files and this AI Prompt Log, and move the original notebooks into `notebooks/original/`.
+
+### Human Verification
+
+- The group ran each refactored notebook in Google Colab on the original Drive data.
+- Notebook 1: the saved image selection and split were reproduced exactly.
+- Notebook 2: test predictions, metrics and all 13 Grad-CAM maps matched the original run.
+- Notebook 3: cluster assignments and metrics matched the original Phase 4 run.
+- The Grad-CAM interpretation and the clustering discussion are written by the group, not by AI.
+
