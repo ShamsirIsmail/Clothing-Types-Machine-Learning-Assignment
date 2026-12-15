@@ -1,0 +1,4 @@
+model,evaluated on,accuracy,macro_precision,macro_recall,macro_f1_score,ARI,NMI
+"MobileNetV2 (supervised, fine-tuned)",90 test images,0.9555555555555556,0.9567251461988304,0.9555555555555555,0.9558472758472758,0.8893707753028173,0.893137148628586
+"DINOv2 + PCA 100 + K-Means, train-fitted, mapped with training labels",90 test images,0.9777777777777777,0.9789473684210526,0.9777777777777779,0.9777606177606177,0.9435023125056679,0.9462704048553664
+"DINOv2 + PCA 100 + K-Means, all 600 images (majority-class mapping)",600 images (no split),0.9466666666666667,,,,0.8743545268754161,0.8707822705651445
