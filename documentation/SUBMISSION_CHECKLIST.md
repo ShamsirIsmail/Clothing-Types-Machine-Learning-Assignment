@@ -1,10 +1,8 @@
 # Submission Checklist
 
-Deadline: 18 December 2026 (extended from 14 December).
+Deadline: 18 December 2026 .
 
 ## Written by the group
-
-These parts must be in the group's own words. AI did not write them.
 
 - [ ] **Notebook 1, Part 1b:** short justification of the cleaning and preprocessing choices.
 - [ ] **Notebook 2, Grad-CAM interpretation (4b):** use the guiding questions and `refactored/reports/xai/gradcam_interpretation_worksheet.csv`. Cover the correct examples and the four errors, including ERR_03, whose actual-class map is all zero.
