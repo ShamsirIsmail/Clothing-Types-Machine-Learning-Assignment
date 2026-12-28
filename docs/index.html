@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clothing Type Classifier · SAIA 2113</title>
+  <meta name="description" content="Upload or snap a photo of a clothing item and a fine-tuned MobileNetV2 tells you if it is a t-shirt, pants, dress, shorts or outerwear. Runs entirely in your browser.">
+  <meta name="theme-color" content="#1f2a37">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👕</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <p class="eyebrow">SAIA 2113 Machine Learning · UTM</p>
+      <h1>What kind of clothing is this?</h1>
+      <p class="lede">Upload or take a photo of one clothing item. Our fine-tuned MobileNetV2 sorts it into one of five types, right here in your browser.</p>
+      <ul class="chips" aria-label="Model facts">
+        <li>MobileNetV2 transfer learning</li>
+        <li>95.6% test accuracy</li>
+        <li>Photos never leave your device</li>
+      </ul>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="model-status" class="status" role="status" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      <span id="model-status-text">Loading model…</span>
+    </div>
+
+    <section class="grid">
+      <!-- Input -->
+      <div class="card input-card">
+        <h2>1. Add a photo</h2>
+
+        <div id="dropzone" class="dropzone" tabindex="0" aria-label="Drop an image here, or press Enter to choose a file">
+          <img id="photo-preview" alt="" hidden>
+          <div id="drop-hint" class="drop-hint">
+            <div class="drop-icon" aria-hidden="true">⇪</div>
+            <p><strong>Drop an image here</strong><br>or paste one with Ctrl+V</p>
+          </div>
+        </div>
+
+        <div id="camera" class="camera" hidden>
+          <video id="camera-video" playsinline muted></video>
+          <div class="camera-guide" aria-hidden="true"></div>
+          <div class="camera-actions">
+            <button id="camera-capture" class="btn primary" type="button">Capture</button>
+            <button id="camera-flip" class="btn" type="button">Switch camera</button>
+            <button id="camera-close" class="btn ghost" type="button">Close</button>
+          </div>
+        </div>
+
+        <div class="actions">
+          <label class="btn primary" for="file-input">Upload photo</label>
+          <input id="file-input" type="file" accept="image/*" hidden>
+          <button id="camera-open" class="btn" type="button">Use camera</button>
+          <input id="capture-input" type="file" accept="image/*" capture="environment" hidden>
+        </div>
+
+        <details class="tips" open>
+          <summary>Tips for a good result</summary>
+          <ul>
+            <li>One item only, laid flat or hung up.</li>
+            <li>Simple background, good light.</li>
+            <li>Fill most of the frame with the item.</li>
+            <li>A person wearing a full outfit will confuse it: it was trained on single items.</li>
+          </ul>
+        </details>
+
+        <h3 class="sub">Or try a sample</h3>
+        <div id="samples" class="samples"></div>
+      </div>
+
+      <!-- Output -->
+      <div class="card result-card">
+        <h2>2. Prediction</h2>
+
+        <div id="result-empty" class="result-empty">
+          <p>Your result will appear here.</p>
+          <div class="class-strip" aria-hidden="true">
+            <span>👕</span><span>👖</span><span>👗</span><span>🩳</span><span>🧥</span>
+          </div>
+        </div>
+
+        <div id="result" class="result" hidden aria-live="polite">
+          <div class="top">
+            <div id="top-emoji" class="top-emoji" aria-hidden="true"></div>
+            <div>
+              <p class="top-label"><span id="top-name"></span> <span id="top-malay" class="malay"></span></p>
+              <p class="top-conf"><span id="top-pct"></span> confident</p>
+            </div>
+          </div>
+
+          <div id="warning" class="warning" hidden>
+            <strong>Not sure.</strong> <span id="warning-text"></span>
+          </div>
+
+          <ol id="bars" class="bars" aria-label="Confidence for each class"></ol>
+
+          <div class="seen">
+            <canvas id="model-view" width="224" height="224" aria-label="The 224 by 224 image the model sees"></canvas>
+            <p><strong>What the model sees.</strong> Your photo is shrunk to 224 × 224 pixels, keeping its shape, with grey bars filling the rest. This is the exact same step used on the training images.</p>
+          </div>
+          <p id="timing" class="timing"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card about" id="about">
+      <h2>About this model</h2>
+      <div class="about-grid">
+        <div>
+          <h3>How it works</h3>
+          <p>We started from MobileNetV2 pretrained on ImageNet, added a new 5-class head, tuned it over 9 hyperparameter settings, then fine-tuned the top 20 layers. The selected model was picked on the validation set only and tested once on 90 held-out images.</p>
+          <p>The model was converted to TensorFlow.js and runs on your device. We checked the browser version against the notebook: all 90 test predictions match, with a largest probability difference of 0.000004.</p>
+        </div>
+        <div>
+          <h3>Test results (90 images)</h3>
+          <table class="metrics">
+            <tbody>
+              <tr><th scope="row">Accuracy</th><td>95.6% (86/90)</td></tr>
+              <tr><th scope="row">Macro F1</th><td>0.956</td></tr>
+              <tr><th scope="row">Macro precision</th><td>0.957</td></tr>
+              <tr><th scope="row">Macro recall</th><td>0.956</td></tr>
+            </tbody>
+          </table>
+          <p class="small">The 4 mistakes: t-shirt → dress, outerwear → t-shirt, shorts → outerwear, dress → outerwear.</p>
+        </div>
+        <div>
+          <h3>Dataset</h3>
+          <p>600 images (120 per class) curated from the <a href="https://github.com/alexeygrigorev/clothing-dataset-small">Clothing Dataset (Small)</a> by Alexey Grigorev, licensed CC0. Split 70 / 15 / 15 into train, validation and test.</p>
+        </div>
+        <div>
+          <h3>Limitations</h3>
+          <ul>
+            <li>Knows only 5 types. A shoe, bag or cat will still be forced into one of them.</li>
+            <li>Confidence is not calibrated: 99% does not mean it is right 99% of the time.</li>
+            <li>Trained on photos of single items laid on a bed, floor or carpet, so photos of people wearing clothes, or very different scenes, will score lower than 95.6%.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap footer">
+    <p>SAIA 2113 Machine Learning, Faculty of Artificial Intelligence, Universiti Teknologi Malaysia · <a href="https://github.com/ShamsirIsmail/Clothing-Types-Machine-Learning-Assignment">Source code on GitHub</a></p>
+  </footer>
+
+  <noscript><p class="wrap">This page needs JavaScript to run the model.</p></noscript>
+
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"
+          integrity="sha384-vE8hbVJ4lezako5rlvE7bY0BVzWlFhZncPlckrqNwcUQpVtgbENTgZ8TBbnPjZre"
+          crossorigin="anonymous"></script>
+  <script src="js/preprocess.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

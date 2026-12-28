@@ -12,6 +12,12 @@
 ![Status](https://img.shields.io/badge/Status-In_Development-16A34A?style=for-the-badge)
 
 
+## Live Demo
+
+Try the trained model in your browser: **[shamsirismail.github.io/Clothing-Types-Machine-Learning-Assignment](https://shamsirismail.github.io/Clothing-Types-Machine-Learning-Assignment/)**
+
+Upload or take a photo of one clothing item and the fine-tuned MobileNetV2 predicts t-shirt, pants, dress, shorts or outerwear, with a confidence for each class. It runs fully in the browser with TensorFlow.js, so photos are never uploaded. The site lives in [`docs/`](docs/); how the browser model was exported and checked against the notebook is in [`scripts/web/`](scripts/web/README.md).
+
 ## Overview
 
 Clothing Types Classification is a machine learning project developed for SAIA 2113 — Machine Learning at Universiti Teknologi Malaysia (UTM).

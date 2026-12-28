@@ -1,0 +1,11 @@
+# Separate venv for exporting the browser model (not needed to run the website).
+# tensorflowjs is installed with --no-deps: its tensorflow-decision-forests
+# dependency has no Python 3.13 wheel and is only used for TF-DF models.
+tensorflow==2.21.0
+keras==3.13.2
+Pillow==11.3.0
+jax
+tf-keras
+tensorflow-hub
+setuptools<81
+# then: pip install --no-deps tensorflowjs==4.22.0
