@@ -1,14 +1,22 @@
-/* Clothing Type Classifier: browser app. Model export and parity notes: scripts/web/README.md. */
+/* Clothing classifier: browser app. Model export and parity notes: scripts/web/README.md. */
 (function () {
   "use strict";
 
   // Output index order from reports/preprocessing/class_mapping.json.
   const CLASSES = [
-    { id: "t-shirt", name: "T-shirt", malay: "Baju-T", emoji: "👕" },
-    { id: "pants", name: "Pants", malay: "Seluar panjang", emoji: "👖" },
-    { id: "dress", name: "Dress", malay: "Gaun", emoji: "👗" },
-    { id: "shorts", name: "Shorts", malay: "Seluar pendek", emoji: "🩳" },
-    { id: "outwear", name: "Outerwear", malay: "Jaket / kot", emoji: "🧥" },
+    { id: "t-shirt", name: "T-shirt", malay: "baju-T" },
+    { id: "pants", name: "Pants", malay: "seluar panjang" },
+    { id: "dress", name: "Dress", malay: "gaun" },
+    { id: "shorts", name: "Shorts", malay: "seluar pendek" },
+    { id: "outwear", name: "Outerwear", malay: "jaket / kot" },
+  ];
+  // reports/supervised/test_confusion_matrix.csv (rows true, columns predicted)
+  const CONFUSION = [
+    [17, 0, 1, 0, 0],
+    [0, 18, 0, 0, 0],
+    [0, 0, 17, 0, 1],
+    [0, 0, 0, 17, 1],
+    [1, 0, 0, 0, 17],
   ];
   const SAMPLES = [
     "t-shirt-1", "t-shirt-2", "pants-1", "pants-2", "dress-1",
@@ -16,39 +24,45 @@
   ].map((f) => ({ file: f + ".jpg", label: f.replace(/-\d$/, "") }))
     .concat([{ file: "tricky-t-shirt.jpg", label: "t-shirt", tricky: true }]);
 
-  // Below these the page says it is unsure.
-  const MIN_TOP = 0.6;
-  const MIN_GAP = 0.2;
-  // Very large photos are first scaled down to this longest side with the
-  // browser's own resize; the exact Pillow-style Lanczos step then makes 224.
-  const MAX_SIDE = 1600;
+  const MIN_TOP = 0.6;   // below this top-1 probability the page says it is unsure
+  const MIN_GAP = 0.2;   // ... or when the top two are this close
+  const MAX_SIDE = 1600; // huge photos are first scaled to this with the browser's resize
+  const LIVE_MS = 350;   // live camera: time between predictions
+  const PATCH = 56, STRIDE = 28, BATCH = 16; // occlusion map: 7 × 7 grey patches
 
   const $ = (id) => document.getElementById(id);
   const P = window.ClothingPreprocess;
+  const stage = $("stage");
   let model = null;
   let busy = false;
-  let pending = null; // latest image picked while the model was loading or busy
+  let pending = null;
   let stream = null;
   let facing = "environment";
+  let live = false;
+  let liveTimer = 0;
+  let last = null;         // { probs, topI } of the last prediction
+  let currentInput = null; // its 224x224x3 model input
 
   // ---------- model ----------
+  function setStatus(text, cls) {
+    $("model-status-text").textContent = text;
+    if (cls) $("model-status").className = "status " + cls;
+  }
+
   async function loadModel() {
-    const text = $("model-status-text");
     try {
-      if (!window.tf) throw new Error("TensorFlow.js did not load (are you offline?)");
+      if (!window.tf) throw new Error("TensorFlow.js did not load");
       await tf.ready();
       model = await tf.loadGraphModel("model/model.json", {
-        onProgress: (f) => { text.textContent = `Loading model… ${Math.round(f * 100)}%`; },
+        onProgress: (f) => setStatus(`Model ${Math.round(f * 100)}%`),
       });
       tf.tidy(() => model.predict(tf.zeros([1, 224, 224, 3])));
-      $("model-status").classList.add("ready");
-      text.textContent = `Model ready (${tf.getBackend()})`;
-      setTimeout(() => $("model-status").classList.add("hide"), 2500);
+      setStatus(`Ready · ${tf.getBackend()}`, "ready");
       if (pending) { const p = pending; pending = null; classify(p); }
     } catch (err) {
       console.error(err);
-      $("model-status").classList.add("error");
-      text.textContent = "Could not load the model. " + err.message;
+      setStatus("Model failed", "error");
+      showMessage("The model could not load.", err.message + ". Check your connection and reload.");
     }
   }
 
@@ -57,7 +71,7 @@
     if ("createImageBitmap" in window) {
       try {
         return await createImageBitmap(blob, { imageOrientation: "from-image" });
-      } catch (e) { /* fall back to <img> below */ }
+      } catch (e) { /* fall back to <img> */ }
     }
     const url = URL.createObjectURL(blob);
     try {
@@ -70,7 +84,7 @@
     }
   }
 
-  function sourceSize(src) {
+  function sizeOf(src) {
     return {
       w: src.videoWidth || src.naturalWidth || src.width,
       h: src.videoHeight || src.naturalHeight || src.height,
@@ -78,7 +92,7 @@
   }
 
   function toRgb(src) {
-    let { w, h } = sourceSize(src);
+    let { w, h } = sizeOf(src);
     const s = Math.min(1, MAX_SIDE / Math.max(w, h));
     w = Math.max(1, Math.round(w * s));
     h = Math.max(1, Math.round(h * s));
@@ -93,35 +107,47 @@
     return { rgb: P.rgbaToRgb(ctx.getImageData(0, 0, w, h).data), w, h };
   }
 
+  async function predictBatch(inputs) {
+    const out = tf.tidy(() => {
+      const x = tf.stack(inputs.map((a) => tf.tensor(a, [224, 224, 3], "int32"))).toFloat();
+      return model.predict(x);
+    });
+    const data = await out.data();
+    out.dispose();
+    const res = [];
+    for (let i = 0; i < inputs.length; i++) res.push(Array.from(data.slice(i * 5, i * 5 + 5)));
+    return res;
+  }
+
   // ---------- classify ----------
-  async function classify(src) {
-    if (!model) { pending = src; showLoadingResult(); return; }
-    if (busy) { pending = src; return; }
+  async function classify(src, opts = {}) {
+    if (!model) { pending = src; showMessage("Almost there.", "The model is still loading; your photo will run as soon as it is ready."); return; }
+    if (busy) { if (!opts.live) pending = src; return; }
     busy = true;
-    document.body.classList.add("busy");
+    if (!opts.live) stage.classList.add("scanning");
     try {
       const t0 = performance.now();
-      const { rgb, w, h } = toRgb(src);
+      const { w, h, rgb } = toRgb(src);
       const input = P.letterbox(rgb, w, h);
-      drawModelView(input);
       const t1 = performance.now();
-      const out = tf.tidy(() =>
-        model.predict(tf.tensor(input, [1, 224, 224, 3], "int32").toFloat()));
-      const probs = await out.data();
-      out.dispose();
+      const [probs] = await predictBatch([input]);
       const t2 = performance.now();
-      showResult(Array.from(probs), t1 - t0, t2 - t1);
+      drawModelView(input);
+      clearHeat();
+      showResult(probs, t1 - t0, t2 - t1, opts.live);
+      $("input-meta").textContent = `${sizeOf(src).w} × ${sizeOf(src).h} px`;
     } catch (err) {
       console.error(err);
-      alertInline("Sorry, that image could not be read. Try a JPG or PNG.");
+      showMessage("That image could not be read.", "Try a JPG or PNG photo.");
     } finally {
       busy = false;
-      document.body.classList.remove("busy");
+      stage.classList.remove("scanning");
       if (pending && model) { const p = pending; pending = null; classify(p); }
     }
   }
 
   function drawModelView(input) {
+    currentInput = input;
     const ctx = $("model-view").getContext("2d");
     const img = ctx.createImageData(224, 224);
     for (let i = 0, j = 0; i < input.length; i += 3, j += 4) {
@@ -133,164 +159,252 @@
     ctx.putImageData(img, 0, 0);
   }
 
-  // ---------- render ----------
+  // ---------- readout ----------
   function pct(p) {
     const v = p * 100;
     return (v >= 99.95 ? ">99.9" : v < 0.1 ? "<0.1" : v.toFixed(1)) + "%";
   }
 
-  function showLoadingResult() {
-    $("result-empty").hidden = false;
-    $("result-empty").querySelector("p").textContent = "Waiting for the model to finish loading…";
+  function showMessage(title, body) {
+    $("readout").hidden = true;
+    $("readout-empty").hidden = false;
+    $("readout-empty").innerHTML = `<p class="serif"></p><p class="dim"></p>`;
+    $("readout-empty").children[0].textContent = title;
+    $("readout-empty").children[1].textContent = body;
   }
 
-  function showResult(probs, prepMs, inferMs) {
+  function showResult(probs, prepMs, inferMs, isLive) {
     const order = probs.map((p, i) => [p, i]).sort((a, b) => b[0] - a[0]);
     const [topP, topI] = order[0];
     const gap = topP - order[1][0];
     const top = CLASSES[topI];
+    last = { probs, topI };
 
-    $("result-empty").hidden = true;
-    $("result").hidden = false;
-    $("top-emoji").textContent = top.emoji;
+    $("readout-empty").hidden = true;
+    const r = $("readout");
+    r.hidden = false;
+    $("top-code").textContent = `C/0${topI + 1} · ${top.id}`;
     $("top-name").textContent = top.name;
-    $("top-malay").textContent = "(" + top.malay + ")";
+    $("top-malay").textContent = top.malay;
     $("top-pct").textContent = pct(topP);
 
     const unsure = topP < MIN_TOP || gap < MIN_GAP;
     $("warning").hidden = !unsure;
-    $("result").classList.toggle("unsure", unsure);
+    r.classList.toggle("unsure", unsure);
     if (unsure) {
       const second = CLASSES[order[1][1]];
       $("warning-text").textContent =
-        `It is torn between ${top.name.toLowerCase()} and ${second.name.toLowerCase()}. ` +
-        "Is this one of the 5 supported types? Try one item on a plain background.";
+        `Torn between ${top.name.toLowerCase()} and ${second.name.toLowerCase()}. ` +
+        "Is it one of the five types? Try one item on a simple background.";
     }
 
+    // Bars keep class order so they can animate in place between predictions.
     const bars = $("bars");
-    bars.innerHTML = "";
-    order.forEach(([p, i], rank) => {
-      const c = CLASSES[i];
-      const li = document.createElement("li");
-      li.className = rank === 0 ? "bar top" : "bar";
-      li.innerHTML =
-        `<span class="bar-label"><span aria-hidden="true">${c.emoji}</span> ${c.name}</span>` +
-        `<span class="bar-track"><span class="bar-fill"></span></span>` +
-        `<span class="bar-pct">${pct(p)}</span>`;
-      bars.appendChild(li);
-      requestAnimationFrame(() => {
-        li.querySelector(".bar-fill").style.width = Math.max(p * 100, 0.5) + "%";
+    if (!bars.children.length) {
+      CLASSES.forEach((c, i) => {
+        const li = document.createElement("li");
+        li.className = "bar";
+        li.innerHTML = `<span class="n mono">0${i + 1}</span><span class="name">${c.name}</span>` +
+          `<span class="track"><span class="fill"></span></span><span class="pct"></span>`;
+        bars.appendChild(li);
       });
+    }
+    [...bars.children].forEach((li, i) => {
+      li.classList.toggle("top", i === topI);
+      li.querySelector(".pct").textContent = pct(probs[i]);
+      requestAnimationFrame(() => { li.querySelector(".fill").style.width = Math.max(probs[i] * 100, 0.6) + "%"; });
     });
 
-    $("timing").textContent =
-      `Prepared in ${Math.round(prepMs)} ms, predicted in ${Math.round(inferMs)} ms on ${tf.getBackend()}.`;
-    if (window.matchMedia("(max-width: 860px)").matches) {
-      $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+    $("timing").textContent = `${Math.round(prepMs + inferMs)} ms · ${tf.getBackend()}`;
+    $("heat-btn").disabled = !!isLive;
+    if (!isLive && window.matchMedia("(max-width: 920px)").matches) {
+      r.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }
 
-  function alertInline(msg) {
-    $("result-empty").hidden = false;
-    $("result").hidden = true;
-    $("result-empty").querySelector("p").textContent = msg;
+  // ---------- occlusion map: which regions, when greyed out, lower the score most ----------
+  function clearHeat() {
+    $("heat").classList.remove("on");
+    $("heat-note").hidden = true;
+    $("heat-btn").textContent = "Where is it looking?";
   }
 
+  async function runHeatmap() {
+    if (!last || busy) return;
+    const heat = $("heat");
+    if (heat.classList.contains("on")) { clearHeat(); return; }
+    const base = Uint8Array.from(currentInput);
+    const topI = last.topI;
+    const baseP = last.probs[topI];
+    const pos = [];
+    for (let y = 0; y + PATCH <= 224; y += STRIDE) for (let x = 0; x + PATCH <= 224; x += STRIDE) pos.push([x, y]);
+    busy = true;
+    $("heat-btn").disabled = true;
+    stage.classList.add("scanning");
+    const sum = new Float32Array(224 * 224);
+    const cnt = new Float32Array(224 * 224);
+    try {
+      for (let b = 0; b < pos.length; b += BATCH) {
+        $("heat-btn").textContent = `Probing ${Math.round((b / pos.length) * 100)}%`;
+        const chunk = pos.slice(b, b + BATCH);
+        const inputs = chunk.map(([x0, y0]) => {
+          const a = Uint8Array.from(base);
+          for (let y = y0; y < y0 + PATCH; y++) a.fill(128, (y * 224 + x0) * 3, (y * 224 + x0 + PATCH) * 3);
+          return a;
+        });
+        const res = await predictBatch(inputs);
+        res.forEach((p, k) => {
+          const drop = Math.max(0, baseP - p[topI]);
+          const [x0, y0] = chunk[k];
+          for (let y = y0; y < y0 + PATCH; y++) for (let x = x0; x < x0 + PATCH; x++) {
+            sum[y * 224 + x] += drop;
+            cnt[y * 224 + x] += 1;
+          }
+        });
+      }
+      let max = 0;
+      for (let i = 0; i < sum.length; i++) { if (cnt[i]) sum[i] /= cnt[i]; if (sum[i] > max) max = sum[i]; }
+      const ctx = heat.getContext("2d");
+      const img = ctx.createImageData(224, 224);
+      for (let i = 0; i < sum.length; i++) {
+        const v = max > 0 ? sum[i] / max : 0;
+        img.data[i * 4] = 212; img.data[i * 4 + 1] = 242; img.data[i * 4 + 2] = 104;
+        img.data[i * 4 + 3] = Math.round(Math.pow(v, 1.2) * 190);
+      }
+      // soften the 7 x 7 patch grid (ctx.filter is skipped where unsupported)
+      const off = document.createElement("canvas");
+      off.width = off.height = 224;
+      off.getContext("2d").putImageData(img, 0, 0);
+      ctx.clearRect(0, 0, 224, 224);
+      ctx.filter = "blur(10px)";
+      ctx.drawImage(off, 0, 0);
+      ctx.filter = "none";
+      heat.classList.add("on");
+      const note = $("heat-note");
+      note.hidden = false;
+      note.textContent = max < 0.02
+        ? `No single patch changes the answer much: the whole item matters.`
+        : `Lime = greying out that area lowers "${CLASSES[topI].name}" the most (by up to ${Math.round(max * 100)} points).`;
+      $("heat-btn").textContent = "Hide map";
+    } finally {
+      busy = false;
+      $("heat-btn").disabled = false;
+      stage.classList.remove("scanning");
+    }
+  }
+  $("heat-btn").addEventListener("click", runHeatmap);
+
+  // ---------- inputs ----------
   function showPhoto(url) {
     const img = $("photo-preview");
     img.src = url;
     img.hidden = false;
-    $("drop-hint").hidden = true;
+    $("stage-hint").hidden = true;
   }
 
-  // ---------- inputs ----------
+  function setActiveSample(btn) {
+    document.querySelectorAll(".sample.active").forEach((b) => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+  }
+
   async function handleFile(file) {
-    if (!file || !file.type.startsWith("image/")) {
-      alertInline("That file is not an image.");
-      return;
-    }
+    if (!file || !file.type.startsWith("image/")) { showMessage("That's not an image.", "Pick a JPG, PNG or a photo from your camera."); return; }
+    stopCamera();
+    setActiveSample(null);
     showPhoto(URL.createObjectURL(file));
-    try {
-      classify(await decode(file));
-    } catch (e) {
-      alertInline("Sorry, that image could not be read. Try a JPG or PNG.");
-    }
+    try { classify(await decode(file)); } catch (e) { showMessage("That image could not be read.", "Try a JPG or PNG photo."); }
   }
 
   $("file-input").addEventListener("change", (e) => { handleFile(e.target.files[0]); e.target.value = ""; });
   $("capture-input").addEventListener("change", (e) => { handleFile(e.target.files[0]); e.target.value = ""; });
-
-  const dz = $("dropzone");
-  dz.addEventListener("click", () => $("file-input").click());
-  dz.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file-input").click(); }
+  stage.addEventListener("click", () => { if (!stream) $("file-input").click(); });
+  stage.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && !stream) { e.preventDefault(); $("file-input").click(); }
   });
-  ["dragenter", "dragover"].forEach((t) => dz.addEventListener(t, (e) => { e.preventDefault(); dz.classList.add("over"); }));
-  ["dragleave", "drop"].forEach((t) => dz.addEventListener(t, () => dz.classList.remove("over")));
-  dz.addEventListener("drop", (e) => { e.preventDefault(); handleFile(e.dataTransfer.files[0]); });
+  ["dragenter", "dragover"].forEach((t) => stage.addEventListener(t, (e) => { e.preventDefault(); stage.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((t) => stage.addEventListener(t, () => stage.classList.remove("over")));
+  stage.addEventListener("drop", (e) => { e.preventDefault(); handleFile(e.dataTransfer.files[0]); });
   window.addEventListener("paste", (e) => {
-    const item = [...(e.clipboardData || {}).items || []].find((i) => i.type.startsWith("image/"));
+    const item = [...((e.clipboardData || {}).items || [])].find((i) => i.type.startsWith("image/"));
     if (item) handleFile(item.getAsFile());
   });
 
-  // Samples
-  const samplesEl = $("samples");
-  SAMPLES.forEach((s) => {
+  SAMPLES.forEach((s, i) => {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = "sample" + (s.tricky ? " tricky" : "");
+    b.className = "sample";
     const c = CLASSES.find((k) => k.id === s.label);
-    b.title = s.tricky ? `A tricky ${c.name.toLowerCase()} the model gets wrong` : `Sample: ${c.name}`;
-    b.innerHTML = `<img src="samples/${s.file}" alt="${b.title}" loading="lazy">` +
-      (s.tricky ? '<span class="tag">tricky</span>' : "");
+    b.title = s.tricky ? `A ${c.name.toLowerCase()} the model gets wrong` : `Sample ${i + 1}: ${c.name}`;
+    b.innerHTML = `<img src="samples/${s.file}" alt="${b.title}" loading="lazy">` + (s.tricky ? '<span class="tag">Tricky</span>' : "");
     b.addEventListener("click", async () => {
+      stopCamera();
       const img = b.querySelector("img");
       if (!img.complete) await img.decode();
+      setActiveSample(b);
       showPhoto(img.src);
       classify(img);
     });
-    samplesEl.appendChild(b);
+    $("samples").appendChild(b);
   });
 
-  // Camera
+  // ---------- camera ----------
   async function startCamera() {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      $("capture-input").click(); // phones: opens the native camera
-      return;
-    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $("capture-input").click(); return; }
     try {
-      stopCamera();
+      if (stream) stream.getTracks().forEach((t) => t.stop());
       stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 1280 } },
-        audio: false,
+        video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false,
       });
       const v = $("camera-video");
       v.srcObject = stream;
+      v.hidden = false;
       await v.play();
-      $("camera").hidden = false;
-      dz.hidden = true;
+      $("photo-preview").hidden = true;
+      $("stage-hint").hidden = true;
+      $("main-controls").hidden = true;
+      $("camera-controls").hidden = false;
+      setActiveSample(null);
     } catch (err) {
       console.warn(err);
-      $("capture-input").click();
+      stream = null;
+      $("capture-input").click(); // phones: open the native camera instead
     }
   }
 
   function stopCamera() {
+    setLive(false);
     if (stream) stream.getTracks().forEach((t) => t.stop());
     stream = null;
-    $("camera").hidden = true;
-    dz.hidden = false;
+    $("camera-video").hidden = true;
+    $("main-controls").hidden = false;
+    $("camera-controls").hidden = true;
+    if ($("photo-preview").hidden) $("stage-hint").hidden = false;
+  }
+
+  function setLive(on) {
+    live = on;
+    const btn = $("live-toggle");
+    btn.setAttribute("aria-pressed", String(on));
+    btn.querySelector(".mono").textContent = on ? "on" : "off";
+    stage.classList.toggle("live", on);
+    clearTimeout(liveTimer);
+    if (on) liveTick();
+  }
+
+  async function liveTick() {
+    if (!live || !stream) return;
+    const v = $("camera-video");
+    if (v.readyState >= 2) await classify(v, { live: true });
+    liveTimer = setTimeout(liveTick, LIVE_MS);
   }
 
   $("camera-open").addEventListener("click", startCamera);
   $("camera-close").addEventListener("click", stopCamera);
-  $("camera-flip").addEventListener("click", () => {
-    facing = facing === "environment" ? "user" : "environment";
-    startCamera();
-  });
+  $("live-toggle").addEventListener("click", () => setLive(!live));
+  $("camera-flip").addEventListener("click", () => { facing = facing === "environment" ? "user" : "environment"; startCamera(); });
   $("camera-capture").addEventListener("click", () => {
     const v = $("camera-video");
-    const { w, h } = sourceSize(v);
+    const { w, h } = sizeOf(v);
     const c = document.createElement("canvas");
     c.width = w;
     c.height = h;
@@ -299,6 +413,42 @@
     showPhoto(c.toDataURL("image/jpeg", 0.92));
     classify(c);
   });
+
+  // ---------- confusion matrix ----------
+  (function buildMatrix() {
+    const cm = $("cm");
+    const note = $("cm-note");
+    const head = (txt, cls) => { const d = document.createElement("div"); d.className = "h " + (cls || ""); d.textContent = txt; return d; };
+    cm.appendChild(head(""));
+    CLASSES.forEach((c) => cm.appendChild(head(c.name)));
+    CONFUSION.forEach((row, i) => {
+      cm.appendChild(head(CLASSES[i].name, "row"));
+      row.forEach((n, j) => {
+        const d = document.createElement("div");
+        d.className = "c" + (i === j ? " diag" : n ? " err" : "");
+        d.textContent = n;
+        d.tabIndex = 0;
+        const text = i === j
+          ? `${n} of 18 ${CLASSES[i].name.toLowerCase()} photos classified correctly.`
+          : n ? `${n} ${CLASSES[i].name.toLowerCase()} mistaken for ${CLASSES[j].name.toLowerCase()}.`
+            : `No ${CLASSES[i].name.toLowerCase()} was mistaken for ${CLASSES[j].name.toLowerCase()}.`;
+        const show = () => { note.textContent = text; };
+        d.addEventListener("mouseenter", show);
+        d.addEventListener("focus", show);
+        d.addEventListener("click", show);
+        cm.appendChild(d);
+      });
+    });
+  })();
+
+  // ---------- reveal on scroll ----------
+  if ("IntersectionObserver" in window) {
+    const els = document.querySelectorAll(".steps li, .limit-grid > div, .results > *, .section-head");
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+    }), { threshold: 0.15 });
+    els.forEach((el, i) => { el.classList.add("reveal"); el.style.transitionDelay = (i % 4) * 80 + "ms"; io.observe(el); });
+  }
 
   loadModel();
 })();
