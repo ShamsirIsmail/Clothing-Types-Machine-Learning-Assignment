@@ -1,6 +1,6 @@
 /*
  * Parity test for the browser model (docs/model) against the notebook results
- * in reports/supervised/test_predictions.csv.
+ * in results/tables/supervised/test_predictions.csv.
  *
  *   A  model only:      processed 224x224 test PNGs -> TF.js model
  *   B1 full pipeline:   Pillow-decoded originals -> docs/js/preprocess.js letterbox -> model
@@ -59,7 +59,7 @@ function compare(name, rows, probsList) {
 
 async function main() {
   const [processedDir, decodedDir, cleanedDir] = process.argv.slice(2);
-  const rows = readCsv(path.join(REPO, "reports", "supervised", "test_predictions.csv"));
+  const rows = readCsv(path.join(REPO, "results", "tables", "supervised", "test_predictions.csv"));
   const model = await tf.loadGraphModel("file://" + path.join(REPO, "docs", "model", "model.json"));
   const index = Object.fromEntries(
     JSON.parse(fs.readFileSync(path.join(decodedDir, "index.json"))).map((e) => [e.filename, e]));
@@ -106,7 +106,7 @@ async function main() {
   };
   console.log(JSON.stringify(results.B1_pixels));
   console.log(JSON.stringify(results.B2_pixels));
-  const out = path.join(REPO, "reports", "web", "parity_results.json");
+  const out = path.join(REPO, "results", "tables", "web", "parity_results.json");
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, JSON.stringify(results, null, 2) + "\n");
   console.log("wrote " + path.relative(REPO, out));

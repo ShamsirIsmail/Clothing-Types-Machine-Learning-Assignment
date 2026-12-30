@@ -17,7 +17,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 REPO = Path(__file__).resolve().parents[2]
-PREDICTIONS = REPO / "reports" / "supervised" / "test_predictions.csv"
+PREDICTIONS = REPO / "results" / "tables" / "supervised" / "test_predictions.csv"
 
 
 def main(cleaned_dir: Path, out_dir: Path) -> None:

@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  // Output index order from reports/preprocessing/class_mapping.json.
+  // Output index order of the trained model: t-shirt 0, pants 1, dress 2, shorts 3, outwear 4.
   const CLASSES = [
     { id: "t-shirt", name: "T-shirt", malay: "baju-T" },
     { id: "pants", name: "Pants", malay: "seluar panjang" },
@@ -10,7 +10,7 @@
     { id: "shorts", name: "Shorts", malay: "seluar pendek" },
     { id: "outwear", name: "Outerwear", malay: "jaket / kot" },
   ];
-  // reports/supervised/test_confusion_matrix.csv (rows true, columns predicted)
+  // Test-set confusion matrix from notebook 02 (rows true, columns predicted)
   const CONFUSION = [
     [17, 0, 1, 0, 0],
     [0, 18, 0, 0, 0],
