@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What are you wearing? · Clothing classifier · SAIA 2113</title>
+  <meta name="description" content="Show it a photo of one clothing item and a fine-tuned MobileNetV2 tells you if it is a t-shirt, pants, dress, shorts or outerwear. Runs entirely in your browser.">
+  <meta name="theme-color" content="#0C0A09">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230C0A09'/><circle cx='16' cy='16' r='6' fill='%23D4F268'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,200;0,6..72,300;0,6..72,400;1,6..72,200;1,6..72,300;1,6..72,400&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="noise" aria-hidden="true"></div>
+
+  <nav class="nav">
+    <a class="wordmark" href="#top">CLTH<span>/5</span></a>
+    <div class="nav-links">
+      <a href="#try">Try it</a>
+      <a href="#how">How it works</a>
+      <a href="#limits">Limits</a>
+      <a href="https://github.com/ShamsirIsmail/Clothing-Types-Machine-Learning-Assignment">GitHub</a>
+    </div>
+    <div id="model-status" class="status" role="status" aria-live="polite">
+      <span class="dot" aria-hidden="true"></span>
+      <span id="model-status-text">Model loading</span>
+    </div>
+  </nav>
+
+  <header class="hero" id="top">
+    <p class="kicker mono">SAIA 2113 · Machine Learning · UTM</p>
+    <h1>What are you <em>wearing</em>?</h1>
+    <p class="lede">Show it one piece of clothing. A MobileNetV2 we fine-tuned on 600 photos decides which of five types it is, on your device, in a fraction of a second.</p>
+    <dl class="facts">
+      <div><dt class="mono">Classes</dt><dd>5</dd></div>
+      <div><dt class="mono">Test accuracy</dt><dd>95.6<small>%</small></dd></div>
+      <div><dt class="mono">Model size</dt><dd>8.9<small>MB</small></dd></div>
+      <div><dt class="mono">Uploads</dt><dd>None</dd></div>
+    </dl>
+  </header>
+
+  <main>
+    <section class="lab serrated" id="try">
+      <div class="lab-grid">
+        <!-- Fig. 1: input -->
+        <div class="panel">
+          <div class="panel-head">
+            <span class="fig mono">Fig. 1 — Input</span>
+            <span id="input-meta" class="mono dim"></span>
+          </div>
+
+          <div id="stage" class="stage" tabindex="0" aria-label="Drop an image here, or press Enter to choose a file">
+            <img id="photo-preview" alt="" hidden>
+            <video id="camera-video" playsinline muted hidden></video>
+            <div id="stage-hint" class="stage-hint">
+              <p class="serif">Drop a photo <em>here</em></p>
+              <p class="mono dim">or click · paste · use the camera</p>
+            </div>
+            <span class="corner tl"></span><span class="corner tr"></span>
+            <span class="corner bl"></span><span class="corner br"></span>
+            <div class="scanline" aria-hidden="true"></div>
+          </div>
+
+          <div class="controls">
+            <div id="main-controls" class="control-row">
+              <label class="pill primary" for="file-input">Upload photo</label>
+              <button id="camera-open" class="pill" type="button">Camera</button>
+            </div>
+            <input id="file-input" type="file" accept="image/*" hidden>
+            <input id="capture-input" type="file" accept="image/*" capture="environment" hidden>
+            <div id="camera-controls" class="control-row" hidden>
+              <button id="camera-capture" class="pill primary" type="button">Capture</button>
+              <button id="live-toggle" class="pill" type="button" aria-pressed="false">Live <span class="mono">off</span></button>
+              <button id="camera-flip" class="pill icon" type="button" aria-label="Switch camera">⇄</button>
+              <button id="camera-close" class="pill icon" type="button" aria-label="Close camera">✕</button>
+            </div>
+          </div>
+
+          <p class="mono dim samples-head">Samples from the test set</p>
+          <div id="samples" class="samples"></div>
+
+          <p class="tip"><span class="mono">Tip</span> One item, laid flat or hung up, filling most of the frame. A person in a full outfit will confuse it: it only ever saw single items.</p>
+        </div>
+
+        <!-- Fig. 2: readout -->
+        <div class="panel readout-panel">
+          <div class="panel-head">
+            <span class="fig mono">Fig. 2 — Readout</span>
+            <span id="timing" class="mono dim"></span>
+          </div>
+
+          <div id="readout-empty" class="readout-empty">
+            <p class="serif">Nothing to <em>read</em> yet.</p>
+            <p class="dim">Pick a sample, upload a photo or open the camera.</p>
+          </div>
+
+          <div id="readout" class="readout" hidden aria-live="polite">
+            <p class="mono dim" id="top-code"></p>
+            <h2 class="verdict"><em id="top-name"></em> <span class="malay" id="top-malay"></span></h2>
+            <p class="confidence"><span id="top-pct" class="mono"></span> confident</p>
+
+            <div id="warning" class="warning" hidden>
+              <span class="mono">Unsure</span>
+              <p id="warning-text"></p>
+            </div>
+
+            <ol id="bars" class="bars" aria-label="Confidence for each class"></ol>
+          </div>
+
+          <div class="figs">
+            <figure class="mini">
+              <figcaption class="mono dim">Fig. 3 — What it sees</figcaption>
+              <div class="mini-frame">
+                <canvas id="model-view" width="224" height="224" aria-label="The 224 by 224 image the model sees"></canvas>
+                <canvas id="heat" width="224" height="224" aria-hidden="true"></canvas>
+              </div>
+            </figure>
+            <div class="mini-text">
+              <p>Your photo is shrunk to <span class="mono">224 × 224</span>, keeping its shape, with grey bars filling the rest. Same steps as the training data, checked pixel for pixel.</p>
+              <button id="heat-btn" class="pill small" type="button" disabled>Where is it looking?</button>
+              <p id="heat-note" class="dim small" hidden></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="how serrated" id="how">
+      <div class="section-head">
+        <span class="mono dim">02</span>
+        <h2>How it <em>works</em></h2>
+      </div>
+
+      <ol class="steps">
+        <li>
+          <span class="mono step-n">01</span>
+          <h3>Letterbox</h3>
+          <p>Fit the photo into 224 × 224 with a Lanczos filter and pad with grey (128). Ported from the Pillow code used on the training images.</p>
+        </li>
+        <li>
+          <span class="mono step-n">02</span>
+          <h3>Normalise</h3>
+          <p>Pixels go from 0–255 to −1…1, the range MobileNetV2 was pretrained on.</p>
+        </li>
+        <li>
+          <span class="mono step-n">03</span>
+          <h3>Features</h3>
+          <p>MobileNetV2 (ImageNet weights, top 20 layers fine-tuned) turns the image into 1,280 numbers.</p>
+        </li>
+        <li>
+          <span class="mono step-n">04</span>
+          <h3>Decide</h3>
+          <p>A small softmax layer turns those numbers into one probability per class.</p>
+        </li>
+      </ol>
+
+      <div class="results">
+        <div class="results-text">
+          <h3 class="serif-h">Tested <em>once</em>, on 90 photos it never saw</h3>
+          <p>The model was picked on the validation set only. On the held-out test set it got 86 of 90 right, macro F1 0.956. The browser version gives the same answer as the notebook on all 90.</p>
+          <p class="cm-note mono" id="cm-note">Hover or tap a cell.</p>
+        </div>
+        <figure class="cm-fig">
+          <figcaption class="mono dim">Fig. 4 — Confusion matrix · rows true, columns predicted</figcaption>
+          <div id="cm" class="cm"></div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="limits serrated" id="limits">
+      <div class="section-head">
+        <span class="mono dim">03</span>
+        <h2>What it <em>can't</em> do</h2>
+      </div>
+      <div class="limit-grid">
+        <div>
+          <span class="mono">L/01</span>
+          <p><strong>Five types only.</strong> A shoe, a bag or a cat will still be forced into one of them.</p>
+        </div>
+        <div>
+          <span class="mono">L/02</span>
+          <p><strong>Confidence isn't calibrated.</strong> 99% does not mean it is right 99% of the time.</p>
+        </div>
+        <div>
+          <span class="mono">L/03</span>
+          <p><strong>It learned from flat-lays.</strong> Single items on beds, floors and carpets. Worn outfits and street photos will score lower than 95.6%.</p>
+        </div>
+        <div>
+          <span class="mono">L/04</span>
+          <p><strong>Small data.</strong> 600 images, 120 per class, from the <a href="https://github.com/alexeygrigorev/clothing-dataset-small">Clothing Dataset (Small)</a> by Alexey Grigorev, CC0.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p class="serif">Built for SAIA 2113 <em>Machine Learning</em>.</p>
+    <p class="mono dim">Faculty of Artificial Intelligence · Universiti Teknologi Malaysia · <a href="https://github.com/ShamsirIsmail/Clothing-Types-Machine-Learning-Assignment">Source on GitHub</a></p>
+  </footer>
+
+  <noscript><p class="noscript">This page needs JavaScript to run the model.</p></noscript>
+
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"
+          integrity="sha384-vE8hbVJ4lezako5rlvE7bY0BVzWlFhZncPlckrqNwcUQpVtgbENTgZ8TBbnPjZre"
+          crossorigin="anonymous"></script>
+  <script src="js/preprocess.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -62,3 +62,6 @@ Thumbs.db
 # Temporary Files
 *.tmp
 *.temp
+
+# Node (web parity test)
+node_modules/

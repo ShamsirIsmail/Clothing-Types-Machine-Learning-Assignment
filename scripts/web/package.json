@@ -1,0 +1,11 @@
+{
+  "name": "clothing-web-parity",
+  "private": true,
+  "description": "Parity test for the TF.js browser model (dev only, not used by the website)",
+  "scripts": { "parity": "node parity.js" },
+  "dependencies": {
+    "@tensorflow/tfjs-node": "4.22.0",
+    "jpeg-js": "0.4.4",
+    "pngjs": "7.0.0"
+  }
+}
