@@ -135,7 +135,8 @@
       drawModelView(input);
       clearHeat();
       showResult(probs, t1 - t0, t2 - t1, opts.live);
-      $("input-meta").textContent = `${sizeOf(src).w} × ${sizeOf(src).h} px`;
+      $("input-meta").textContent = `${sizeOf(src).w} × ${sizeOf(src).h}`;
+      $("input-meta").hidden = false;
     } catch (err) {
       console.error(err);
       showMessage("That image could not be read.", "Try a JPG or PNG photo.");
@@ -168,9 +169,16 @@
   function showMessage(title, body) {
     $("readout").hidden = true;
     $("readout-empty").hidden = false;
-    $("readout-empty").innerHTML = `<p class="serif"></p><p class="dim"></p>`;
-    $("readout-empty").children[0].textContent = title;
-    $("readout-empty").children[1].textContent = body;
+    const box = $("readout-empty");
+    box.querySelectorAll("p").forEach((el) => el.remove());
+    const t = document.createElement("p"); t.innerHTML = "<strong></strong>"; t.firstChild.textContent = title;
+    const b = document.createElement("p"); b.className = "muted"; b.textContent = body;
+    box.append(t, b);
+  }
+
+  function unsureText(p, gap) {
+    if (p < MIN_TOP || gap < MIN_GAP) return "Low confidence";
+    return p >= 0.95 ? "Very confident" : "Fairly confident";
   }
 
   function showResult(probs, prepMs, inferMs, isLive) {
@@ -183,10 +191,11 @@
     $("readout-empty").hidden = true;
     const r = $("readout");
     r.hidden = false;
-    $("top-code").textContent = `C/0${topI + 1} · ${top.id}`;
+    $("top-code").textContent = unsureText(topP, gap);
     $("top-name").textContent = top.name;
-    $("top-malay").textContent = top.malay;
+    $("top-malay").textContent = "In Malay: " + top.malay;
     $("top-pct").textContent = pct(topP);
+    $("ring-fg").style.strokeDashoffset = String(314.16 * (1 - topP));
 
     const unsure = topP < MIN_TOP || gap < MIN_GAP;
     $("warning").hidden = !unsure;
@@ -204,7 +213,7 @@
       CLASSES.forEach((c, i) => {
         const li = document.createElement("li");
         li.className = "bar";
-        li.innerHTML = `<span class="n mono">0${i + 1}</span><span class="name">${c.name}</span>` +
+        li.innerHTML = `<span class="name">${c.name}</span>` +
           `<span class="track"><span class="fill"></span></span><span class="pct"></span>`;
         bars.appendChild(li);
       });
@@ -268,7 +277,7 @@
       const img = ctx.createImageData(224, 224);
       for (let i = 0; i < sum.length; i++) {
         const v = max > 0 ? sum[i] / max : 0;
-        img.data[i * 4] = 212; img.data[i * 4 + 1] = 242; img.data[i * 4 + 2] = 104;
+        img.data[i * 4] = 249; img.data[i * 4 + 1] = 115; img.data[i * 4 + 2] = 22;
         img.data[i * 4 + 3] = Math.round(Math.pow(v, 1.2) * 190);
       }
       // soften the 7 x 7 patch grid (ctx.filter is skipped where unsupported)
@@ -284,7 +293,7 @@
       note.hidden = false;
       note.textContent = max < 0.02
         ? `No single patch changes the answer much: the whole item matters.`
-        : `Lime = greying out that area lowers "${CLASSES[topI].name}" the most (by up to ${Math.round(max * 100)} points).`;
+        : `Orange = hiding that area lowers "${CLASSES[topI].name}" the most (up to ${Math.round(max * 100)} points).`;
       $("heat-btn").textContent = "Hide map";
     } finally {
       busy = false;
@@ -385,7 +394,7 @@
     live = on;
     const btn = $("live-toggle");
     btn.setAttribute("aria-pressed", String(on));
-    btn.querySelector(".mono").textContent = on ? "on" : "off";
+    btn.querySelector(".state").textContent = on ? "on" : "off";
     stage.classList.toggle("live", on);
     clearTimeout(liveTimer);
     if (on) liveTick();
@@ -441,9 +450,39 @@
     });
   })();
 
+  // ---------- confidence explorer (90 test predictions) ----------
+  (function buildExplorer() {
+    const data = (window.TEST_CONFIDENCE || []).slice().sort((a, b) => b[0] - a[0]);
+    const dots = $("thr-dots");
+    const range = $("thr-range");
+    if (!data.length || !range) return;
+    const els = data.map(([, ok]) => {
+      const i = document.createElement("i");
+      if (!ok) i.dataset.bad = "1";
+      dots.appendChild(i);
+      return i;
+    });
+    function update() {
+      const t = Number(range.value) / 100;
+      range.style.setProperty("--p", ((range.value - range.min) / (range.max - range.min)) * 100 + "%");
+      let kept = 0, right = 0;
+      data.forEach(([p, ok], k) => {
+        const on = p >= t;
+        if (on) { kept++; if (ok) right++; }
+        els[k].className = on ? (ok ? "" : "bad") : "off";
+      });
+      $("thr-val").textContent = range.value + "%";
+      $("thr-cov").textContent = `${kept}/${data.length}`;
+      $("thr-acc").textContent = kept ? ((right / kept) * 100).toFixed(1) + "%" : "–";
+      $("thr-wrong").textContent = String(kept - right);
+    }
+    range.addEventListener("input", update);
+    update();
+  })();
+
   // ---------- reveal on scroll ----------
   if ("IntersectionObserver" in window) {
-    const els = document.querySelectorAll(".steps li, .limit-grid > div, .results > *, .section-head");
+    const els = document.querySelectorAll(".feat, .step, .results > .card, .faq details, .section > h2, .cta-inner");
     const io = new IntersectionObserver((entries) => entries.forEach((e) => {
       if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
     }), { threshold: 0.15 });
