@@ -3,201 +3,317 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>What are you wearing? · Clothing classifier · SAIA 2113</title>
+  <title>CLTH/5 · Snap your clothes, get the type · SAIA 2113</title>
   <meta name="description" content="Show it a photo of one clothing item and a fine-tuned MobileNetV2 tells you if it is a t-shirt, pants, dress, shorts or outerwear. Runs entirely in your browser.">
-  <meta name="theme-color" content="#0C0A09">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230C0A09'/><circle cx='16' cy='16' r='6' fill='%23D4F268'/></svg>">
+  <meta name="theme-color" content="#F3F4F6">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%232563EB'/><path d='M16 9a2.5 2.5 0 1 1 2.5 2.5c-1 0-2.5.8-2.5 2v.8l8.2 5.2c1 .7.6 2.3-.7 2.3H8.5c-1.3 0-1.7-1.6-.7-2.3L16 14.3' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,200;0,6..72,300;0,6..72,400;1,6..72,200;1,6..72,300;1,6..72,400&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700&display=swap">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <div class="noise" aria-hidden="true"></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-hanger" viewBox="0 0 24 24"><path d="M12 5.5a2.2 2.2 0 1 1 2.2 2.2c-.9 0-2.2.7-2.2 1.8v.9l8 5c.9.6.5 2-.6 2H4.6c-1.1 0-1.5-1.4-.6-2l8-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6L13 3Z" fill="currentColor"/></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+      <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-8Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12.5" r="3.3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M5 15v2.5A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5V15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M12 5v14m0 0-5-5m5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.8" fill="currentColor"/><rect x="13" y="4" width="7" height="7" rx="1.8" fill="currentColor" opacity=".55"/><rect x="4" y="13" width="7" height="7" rx="1.8" fill="currentColor" opacity=".55"/><rect x="13" y="13" width="7" height="7" rx="1.8" fill="currentColor"/></symbol>
+      <symbol id="i-question" viewBox="0 0 24 24"><path d="M9.2 9.3a2.9 2.9 0 1 1 4.2 2.6c-.8.4-1.4 1.1-1.4 2v.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.2" fill="currentColor"/></symbol>
+    </defs>
+  </svg>
 
-  <nav class="nav">
-    <a class="wordmark" href="#top">CLTH<span>/5</span></a>
+  <nav class="nav" aria-label="Main">
+    <a class="logo" href="#top"><span class="logo-mark"><svg><use href="#i-hanger"/></svg></span>clth<sup>/5</sup></a>
     <div class="nav-links">
       <a href="#try">Try it</a>
+      <a href="#features">Features</a>
       <a href="#how">How it works</a>
-      <a href="#limits">Limits</a>
-      <a href="https://github.com/ShamsirIsmail/Clothing-Types-Machine-Learning-Assignment">GitHub</a>
+      <a href="#results">Results</a>
+      <a href="#faq">FAQs</a>
     </div>
-    <div id="model-status" class="status" role="status" aria-live="polite">
-      <span class="dot" aria-hidden="true"></span>
-      <span id="model-status-text">Model loading</span>
-    </div>
+    <a class="btn dark sm" href="#try">Try it now</a>
   </nav>
 
   <header class="hero" id="top">
-    <p class="kicker mono">SAIA 2113 · Machine Learning · UTM</p>
-    <h1>What are you <em>wearing</em>?</h1>
-    <p class="lede">Show it one piece of clothing. A MobileNetV2 we fine-tuned on 600 photos decides which of five types it is, on your device, in a fraction of a second.</p>
-    <dl class="facts">
-      <div><dt class="mono">Classes</dt><dd>5</dd></div>
-      <div><dt class="mono">Test accuracy</dt><dd>95.6<small>%</small></dd></div>
-      <div><dt class="mono">Model size</dt><dd>8.9<small>MB</small></dd></div>
-      <div><dt class="mono">Uploads</dt><dd>None</dd></div>
-    </dl>
+    <div class="glow g1" aria-hidden="true"></div>
+    <div class="glow g2" aria-hidden="true"></div>
+    <p class="badge"><span class="badge-dot"><svg><use href="#i-hanger"/></svg></span>Built for SAIA 2113 Machine Learning · UTM</p>
+    <h1>Snap your <span class="chip-ic"><svg><use href="#i-camera"/></svg></span> clothes,<br>get the type in a blink</h1>
+    <p class="hero-sub">A MobileNetV2 we fine-tuned on 600 photos sorts any single clothing item into five types, right on your device.</p>
+    <a class="btn dark" href="#try">Try the classifier <svg class="ic"><use href="#i-arrow"/></svg></a>
+
+    <div class="flow" aria-hidden="true">
+      <svg class="flow-lines" viewBox="0 0 1000 300" preserveAspectRatio="none">
+        <path d="M0 40 C 300 40, 380 150, 500 150 S 700 40, 1000 40"/>
+        <path d="M0 110 C 300 110, 380 150, 500 150 S 700 110, 1000 110"/>
+        <path d="M0 190 C 300 190, 380 150, 500 150 S 700 190, 1000 190"/>
+        <path d="M0 260 C 300 260, 380 150, 500 150 S 700 260, 1000 260"/>
+      </svg>
+      <div class="flow-in">
+        <img class="f1" src="samples/t-shirt-1.jpg" alt="">
+        <img class="f2" src="samples/pants-2.jpg" alt="">
+        <img class="f3" src="samples/dress-2.jpg" alt="">
+        <img class="f4" src="samples/outwear-1.jpg" alt="">
+        <span class="tagchip t1">Photo in</span>
+        <span class="tagchip t2">Any size</span>
+      </div>
+      <div class="flow-core"><span class="core-label">MobileNetV2</span></div>
+      <div class="flow-out">
+        <span class="out o1"><i></i>T-shirt <b>94.9%</b></span>
+        <span class="out o2"><i></i>Pants <b>99.9%</b></span>
+        <span class="out o3"><i></i>Dress <b>99.8%</b></span>
+        <span class="out o4"><i></i>Outerwear <b>99.7%</b></span>
+      </div>
+      <span class="packet p1"></span><span class="packet p2"></span><span class="packet p3"></span>
+      <span class="packet p4"></span><span class="packet p5"></span><span class="packet p6"></span>
+    </div>
   </header>
 
   <main>
-    <section class="lab serrated" id="try">
-      <div class="lab-grid">
-        <!-- Fig. 1: input -->
-        <div class="panel">
-          <div class="panel-head">
-            <span class="fig mono">Fig. 1 — Input</span>
-            <span id="input-meta" class="mono dim"></span>
+    <!-- TRY -->
+    <section class="section" id="try">
+      <p class="pill-label">Live demo</p>
+      <h2>Try it with your own <span class="chip-ic mini"><svg><use href="#i-upload"/></svg></span> <span class="hl">photo</span></h2>
+      <p class="section-sub">Upload, paste, drop or point your camera at one clothing item. Nothing is uploaded anywhere.</p>
+
+      <div class="app">
+        <div class="card app-input">
+          <div class="card-head">
+            <span class="card-title">Input</span>
+            <span id="model-status" class="status" role="status" aria-live="polite"><span class="dot"></span><span id="model-status-text">Model loading</span></span>
           </div>
 
           <div id="stage" class="stage" tabindex="0" aria-label="Drop an image here, or press Enter to choose a file">
             <img id="photo-preview" alt="" hidden>
             <video id="camera-video" playsinline muted hidden></video>
             <div id="stage-hint" class="stage-hint">
-              <p class="serif">Drop a photo <em>here</em></p>
-              <p class="mono dim">or click · paste · use the camera</p>
+              <span class="stage-ic"><svg><use href="#i-upload"/></svg></span>
+              <p><strong>Drop a photo here</strong></p>
+              <p class="muted">or click to browse · Ctrl+V to paste</p>
             </div>
-            <span class="corner tl"></span><span class="corner tr"></span>
-            <span class="corner bl"></span><span class="corner br"></span>
-            <div class="scanline" aria-hidden="true"></div>
+            <div class="scan" aria-hidden="true"></div>
+            <span id="input-meta" class="meta-chip" hidden></span>
           </div>
 
           <div class="controls">
-            <div id="main-controls" class="control-row">
-              <label class="pill primary" for="file-input">Upload photo</label>
-              <button id="camera-open" class="pill" type="button">Camera</button>
+            <div id="main-controls" class="row">
+              <label class="btn blue" for="file-input"><svg class="ic"><use href="#i-upload"/></svg>Upload photo</label>
+              <button id="camera-open" class="btn light" type="button"><svg class="ic"><use href="#i-camera"/></svg>Camera</button>
             </div>
             <input id="file-input" type="file" accept="image/*" hidden>
             <input id="capture-input" type="file" accept="image/*" capture="environment" hidden>
-            <div id="camera-controls" class="control-row" hidden>
-              <button id="camera-capture" class="pill primary" type="button">Capture</button>
-              <button id="live-toggle" class="pill" type="button" aria-pressed="false">Live <span class="mono">off</span></button>
-              <button id="camera-flip" class="pill icon" type="button" aria-label="Switch camera">⇄</button>
-              <button id="camera-close" class="pill icon" type="button" aria-label="Close camera">✕</button>
+            <div id="camera-controls" class="row" hidden>
+              <button id="camera-capture" class="btn blue" type="button">Capture</button>
+              <button id="live-toggle" class="btn light" type="button" aria-pressed="false"><span class="live-dot"></span>Live <span class="state">off</span></button>
+              <button id="camera-flip" class="btn light icon" type="button" aria-label="Switch camera">⇄</button>
+              <button id="camera-close" class="btn light icon" type="button" aria-label="Close camera">✕</button>
             </div>
           </div>
 
-          <p class="mono dim samples-head">Samples from the test set</p>
+          <p class="small-label">Or try one from the test set</p>
           <div id="samples" class="samples"></div>
-
-          <p class="tip"><span class="mono">Tip</span> One item, laid flat or hung up, filling most of the frame. A person in a full outfit will confuse it: it only ever saw single items.</p>
         </div>
 
-        <!-- Fig. 2: readout -->
-        <div class="panel readout-panel">
-          <div class="panel-head">
-            <span class="fig mono">Fig. 2 — Readout</span>
-            <span id="timing" class="mono dim"></span>
-          </div>
-
-          <div id="readout-empty" class="readout-empty">
-            <p class="serif">Nothing to <em>read</em> yet.</p>
-            <p class="dim">Pick a sample, upload a photo or open the camera.</p>
-          </div>
-
-          <div id="readout" class="readout" hidden aria-live="polite">
-            <p class="mono dim" id="top-code"></p>
-            <h2 class="verdict"><em id="top-name"></em> <span class="malay" id="top-malay"></span></h2>
-            <p class="confidence"><span id="top-pct" class="mono"></span> confident</p>
-
-            <div id="warning" class="warning" hidden>
-              <span class="mono">Unsure</span>
-              <p id="warning-text"></p>
+        <div class="app-side">
+          <div class="card readout-card">
+            <div class="card-head">
+              <span class="card-title">Prediction</span>
+              <span id="timing" class="muted xs"></span>
             </div>
-
-            <ol id="bars" class="bars" aria-label="Confidence for each class"></ol>
+            <div id="readout-empty" class="readout-empty">
+              <div class="ghost-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+              <p><strong>No photo yet.</strong></p>
+              <p class="muted">Pick a sample to see how it works.</p>
+            </div>
+            <div id="readout" class="readout" hidden aria-live="polite">
+              <div class="verdict-row">
+                <div>
+                  <p class="muted xs" id="top-code"></p>
+                  <p class="verdict" id="top-name"></p>
+                  <p class="muted" id="top-malay"></p>
+                </div>
+                <div class="ring" id="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" class="ring-bg"/><circle cx="60" cy="60" r="50" class="ring-fg" id="ring-fg"/></svg><span id="top-pct"></span></div>
+              </div>
+              <div id="warning" class="warning" hidden>
+                <svg class="ic"><use href="#i-question"/></svg>
+                <p id="warning-text"></p>
+              </div>
+              <ol id="bars" class="bars" aria-label="Confidence for each class"></ol>
+            </div>
           </div>
 
-          <div class="figs">
-            <figure class="mini">
-              <figcaption class="mono dim">Fig. 3 — What it sees</figcaption>
-              <div class="mini-frame">
-                <canvas id="model-view" width="224" height="224" aria-label="The 224 by 224 image the model sees"></canvas>
-                <canvas id="heat" width="224" height="224" aria-hidden="true"></canvas>
-              </div>
-            </figure>
-            <div class="mini-text">
-              <p>Your photo is shrunk to <span class="mono">224 × 224</span>, keeping its shape, with grey bars filling the rest. Same steps as the training data, checked pixel for pixel.</p>
-              <button id="heat-btn" class="pill small" type="button" disabled>Where is it looking?</button>
-              <p id="heat-note" class="dim small" hidden></p>
+          <div class="card sees-card">
+            <div class="mini-frame">
+              <canvas id="model-view" width="224" height="224" aria-label="The 224 by 224 image the model sees"></canvas>
+              <canvas id="heat" width="224" height="224" aria-hidden="true"></canvas>
+            </div>
+            <div>
+              <p class="card-title">What the model sees</p>
+              <p class="muted sm">Shrunk to 224 × 224 with grey padding, exactly like the training images.</p>
+              <button id="heat-btn" class="btn light sm" type="button" disabled><svg class="ic"><use href="#i-eye"/></svg>Where is it looking?</button>
+              <p id="heat-note" class="muted xs" hidden></p>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="how serrated" id="how">
-      <div class="section-head">
-        <span class="mono dim">02</span>
-        <h2>How it <em>works</em></h2>
-      </div>
+    <!-- FEATURES -->
+    <section class="section" id="features">
+      <p class="pill-label">Features</p>
+      <h2>A whole ML pipeline,<br>running in your <span class="chip-ic mini"><svg><use href="#i-bolt"/></svg></span> <span class="hl">browser</span></h2>
+      <p class="section-sub">No server, no sign-up. The 8.9 MB model downloads once and then works on your phone or laptop.</p>
 
-      <ol class="steps">
-        <li>
-          <span class="mono step-n">01</span>
+      <div class="bento">
+        <div class="card feat">
+          <div class="feat-vis vis-live" aria-hidden="true">
+            <span class="live-pill"><span class="live-dot on"></span>Live</span>
+            <div class="eq"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+          <h3>Live camera mode</h3>
+          <p class="muted">Point your camera and watch the prediction update about three times a second.</p>
+        </div>
+        <div class="card feat">
+          <div class="feat-vis vis-heat" aria-hidden="true">
+            <img src="samples/pants-2.jpg" alt=""><span class="heat-blob"></span>
+          </div>
+          <h3>See where it looks</h3>
+          <p class="muted">Grey out patches of the photo one by one and see which ones change the answer most.</p>
+        </div>
+        <div class="card feat">
+          <div class="feat-vis vis-lock" aria-hidden="true">
+            <div class="lock-orb"><svg><use href="#i-lock"/></svg></div>
+            <span class="orbit-chip c1">JPG</span><span class="orbit-chip c2">PNG</span><span class="orbit-chip c3">HEIC*</span>
+          </div>
+          <h3>Private by design</h3>
+          <p class="muted">Your photo is read by JavaScript on your device. It is never sent to a server.</p>
+        </div>
+        <div class="card feat">
+          <div class="feat-vis vis-px" aria-hidden="true">
+            <div class="px-grid"></div>
+            <span class="px-badge">90 / 90 identical</span>
+          </div>
+          <h3>Pixel-for-pixel preprocessing</h3>
+          <p class="muted">The resize step is a port of the Pillow code from our notebook, so the browser sees the same pixels.</p>
+        </div>
+      </div>
+      <p class="footnote muted xs">* HEIC works where your browser can open it (Safari).</p>
+    </section>
+
+    <!-- HOW -->
+    <section class="section" id="how">
+      <p class="pill-label">How it works</p>
+      <h2>From photo to answer in <span class="hl">four steps</span></h2>
+      <div class="steps">
+        <div class="card step">
+          <span class="step-num">01</span>
+          <span class="step-tag">Step 1</span>
           <h3>Letterbox</h3>
-          <p>Fit the photo into 224 × 224 with a Lanczos filter and pad with grey (128). Ported from the Pillow code used on the training images.</p>
-        </li>
-        <li>
-          <span class="mono step-n">02</span>
+          <p class="muted">Fit the photo into 224 × 224 with a Lanczos filter, padding the rest with grey (128).</p>
+          <div class="step-vis lb" aria-hidden="true"><span></span></div>
+        </div>
+        <div class="card step">
+          <span class="step-num">02</span>
+          <span class="step-tag">Step 2</span>
           <h3>Normalise</h3>
-          <p>Pixels go from 0–255 to −1…1, the range MobileNetV2 was pretrained on.</p>
-        </li>
-        <li>
-          <span class="mono step-n">03</span>
-          <h3>Features</h3>
-          <p>MobileNetV2 (ImageNet weights, top 20 layers fine-tuned) turns the image into 1,280 numbers.</p>
-        </li>
-        <li>
-          <span class="mono step-n">04</span>
+          <p class="muted">Pixels move from 0–255 to −1…1, the range MobileNetV2 was pretrained on.</p>
+          <div class="step-vis norm" aria-hidden="true"><span>0</span><i></i><span>255</span><b>→</b><span>−1</span><i></i><span>1</span></div>
+        </div>
+        <div class="card step">
+          <span class="step-num">03</span>
+          <span class="step-tag">Step 3</span>
+          <h3>Extract features</h3>
+          <p class="muted">MobileNetV2 (ImageNet weights, top 20 layers fine-tuned) turns the image into 1,280 numbers.</p>
+          <div class="step-vis feats" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="card step">
+          <span class="step-num">04</span>
+          <span class="step-tag">Step 4</span>
           <h3>Decide</h3>
-          <p>A small softmax layer turns those numbers into one probability per class.</p>
-        </li>
-      </ol>
+          <p class="muted">A softmax layer gives one probability per class. The highest one wins.</p>
+          <div class="step-vis dec" aria-hidden="true"><i style="--w:12%"></i><i style="--w:88%"></i><i style="--w:6%"></i><i style="--w:4%"></i><i style="--w:9%"></i></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section class="section" id="results">
+      <p class="pill-label">Results</p>
+      <h2>Tested once on <span class="chip-ic mini"><svg><use href="#i-target"/></svg></span> <span class="hl">90 unseen photos</span></h2>
+      <p class="section-sub">The model was picked on the validation set only. The browser version gives the same answer as the notebook on all 90 test photos.</p>
 
       <div class="results">
-        <div class="results-text">
-          <h3 class="serif-h">Tested <em>once</em>, on 90 photos it never saw</h3>
-          <p>The model was picked on the validation set only. On the held-out test set it got 86 of 90 right, macro F1 0.956. The browser version gives the same answer as the notebook on all 90.</p>
-          <p class="cm-note mono" id="cm-note">Hover or tap a cell.</p>
+        <div class="card calc">
+          <div class="card-head"><span class="card-title">Confidence explorer</span><span class="muted xs">Drag the slider</span></div>
+          <p class="muted sm">Only trust answers above a minimum confidence. Higher means fewer answers, but more of them right.</p>
+          <div class="thr">
+            <label for="thr-range" class="thr-label">Minimum confidence <b id="thr-val">60%</b></label>
+            <input id="thr-range" type="range" min="50" max="99" step="1" value="60">
+          </div>
+          <div class="thr-stats">
+            <div class="stat"><span class="muted xs">Answers kept</span><b id="thr-cov">–</b></div>
+            <div class="stat"><span class="muted xs">Right among kept</span><b id="thr-acc">–</b></div>
+            <div class="stat"><span class="muted xs">Wrong but kept</span><b id="thr-wrong">–</b></div>
+          </div>
+          <div id="thr-dots" class="thr-dots" aria-hidden="true"></div>
+          <p class="muted xs legend"><span class="lg ok"></span>right <span class="lg bad"></span>wrong <span class="lg off"></span>below threshold</p>
         </div>
-        <figure class="cm-fig">
-          <figcaption class="mono dim">Fig. 4 — Confusion matrix · rows true, columns predicted</figcaption>
+
+        <div class="card cm-card">
+          <div class="card-head"><span class="card-title">Confusion matrix</span><span class="muted xs">rows: true · columns: predicted</span></div>
           <div id="cm" class="cm"></div>
-        </figure>
+          <p id="cm-note" class="cm-note">Hover or tap a cell.</p>
+        </div>
+
+        <div class="card metrics-card">
+          <div class="metric"><b>95.6%</b><span class="muted xs">Accuracy · 86 of 90</span></div>
+          <div class="metric"><b>0.956</b><span class="muted xs">Macro F1</span></div>
+          <div class="metric"><b>0.957</b><span class="muted xs">Macro precision</span></div>
+          <div class="metric"><b>0.956</b><span class="muted xs">Macro recall</span></div>
+        </div>
       </div>
     </section>
 
-    <section class="limits serrated" id="limits">
-      <div class="section-head">
-        <span class="mono dim">03</span>
-        <h2>What it <em>can't</em> do</h2>
+    <!-- FAQ -->
+    <section class="section" id="faq">
+      <p class="pill-label">FAQs</p>
+      <h2>Curious <span class="chip-ic mini"><svg><use href="#i-question"/></svg></span> <span class="hl">questions</span></h2>
+      <div class="faq">
+        <details class="card"><summary>Is my photo uploaded anywhere?</summary><p>No. The model runs in your browser with TensorFlow.js. The photo is read on your device and never leaves it.</p></details>
+        <details class="card"><summary>Which clothes can it recognise?</summary><p>Five types: t-shirt, pants, dress, shorts and outerwear (jackets, coats, vests). Anything else, like shoes or bags, will still be forced into one of these five.</p></details>
+        <details class="card"><summary>Why is it wrong on my photo?</summary><p>It learned from 600 photos of single items laid on beds, floors and carpets. A person wearing a full outfit, a busy street or an unusual angle looks very different, so accuracy drops below 95.6%.</p></details>
+        <details class="card"><summary>Is 99% confidence always right?</summary><p>No. The confidence is not calibrated. Use the explorer above: even at high confidence, a few test photos are still wrong.</p></details>
+        <details class="card"><summary>What does "Where is it looking?" show?</summary><p>It greys out 49 overlapping patches one at a time. Orange areas are the ones where hiding the patch lowers the winning class the most.</p></details>
+        <details class="card"><summary>What data was it trained on?</summary><p>600 images, 120 per class, from the <a href="https://github.com/alexeygrigorev/clothing-dataset-small">Clothing Dataset (Small)</a> by Alexey Grigorev, licensed CC0. Split 70 / 15 / 15 into train, validation and test.</p></details>
       </div>
-      <div class="limit-grid">
-        <div>
-          <span class="mono">L/01</span>
-          <p><strong>Five types only.</strong> A shoe, a bag or a cat will still be forced into one of them.</p>
-        </div>
-        <div>
-          <span class="mono">L/02</span>
-          <p><strong>Confidence isn't calibrated.</strong> 99% does not mean it is right 99% of the time.</p>
-        </div>
-        <div>
-          <span class="mono">L/03</span>
-          <p><strong>It learned from flat-lays.</strong> Single items on beds, floors and carpets. Worn outfits and street photos will score lower than 95.6%.</p>
-        </div>
-        <div>
-          <span class="mono">L/04</span>
-          <p><strong>Small data.</strong> 600 images, 120 per class, from the <a href="https://github.com/alexeygrigorev/clothing-dataset-small">Clothing Dataset (Small)</a> by Alexey Grigorev, CC0.</p>
+    </section>
+
+    <!-- CTA -->
+    <section class="cta">
+      <div class="cta-inner">
+        <p class="badge on-blue"><span class="badge-dot"><svg><use href="#i-hanger"/></svg></span>Open source</p>
+        <h2>See how it was built</h2>
+        <p>Notebooks, reports and the export scripts for this page are on GitHub.</p>
+        <div class="row center">
+          <a class="btn white" href="https://github.com/ShamsirIsmail/Clothing-Types-Machine-Learning-Assignment">View on GitHub</a>
+          <a class="btn ghost-white" href="#try">Try another photo</a>
         </div>
       </div>
     </section>
   </main>
 
   <footer class="footer">
-    <p class="serif">Built for SAIA 2113 <em>Machine Learning</em>.</p>
-    <p class="mono dim">Faculty of Artificial Intelligence · Universiti Teknologi Malaysia · <a href="https://github.com/ShamsirIsmail/Clothing-Types-Machine-Learning-Assignment">Source on GitHub</a></p>
+    <div class="footer-top">
+      <a class="logo" href="#top"><span class="logo-mark"><svg><use href="#i-hanger"/></svg></span>clth<sup>/5</sup></a>
+      <p class="muted sm">SAIA 2113 Machine Learning · Faculty of Artificial Intelligence · Universiti Teknologi Malaysia</p>
+    </div>
+    <div class="wordmark" aria-hidden="true">clth/5</div>
   </footer>
 
   <noscript><p class="noscript">This page needs JavaScript to run the model.</p></noscript>
@@ -206,6 +322,7 @@
           integrity="sha384-vE8hbVJ4lezako5rlvE7bY0BVzWlFhZncPlckrqNwcUQpVtgbENTgZ8TBbnPjZre"
           crossorigin="anonymous"></script>
   <script src="js/preprocess.js"></script>
+  <script src="js/test-confidence.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
