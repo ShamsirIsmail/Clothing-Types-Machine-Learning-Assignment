@@ -119,3 +119,17 @@ The generated code was executed in Google Colab, and the resulting outputs were 
 - The original cleaned dataset was preserved.
 - Data augmentation was configured for training only.
 - The processed dataset was successfully exported and its archive integrity was verified.
+
+## Final Review — Notebook Clean-up and Report
+
+**AI tool:** Claude (Anthropic)  
+**Date:** 15 December 2026
+
+The prompts below are verbatim. Claude reviewed the three final notebooks against the assignment brief, removed unfinished placeholder text, guarded the verification checks used in the optional re-run modes, drafted the report text from the saved results, and reorganised this repository. All numbers in the report and README come from the notebook outputs.
+
+| No. | Prompt (verbatim) | Purpose |
+| --- | --- | --- |
+| 1 | "can you help me to finish my machine learning assignment. this i save my all code and dataset but semalam i baru je rombak semula my code so i i ade attach new code ( cuba check adakah okay untuk submit nanti ) … dan this my ggogle drive i simpan all the report, and result dan dataset" | Review the notebooks against the brief |
+| 2 | "for now kau betulakn je coding dan report juga . this report yang aku dah buat ." | Fix the notebooks and complete the report |
+| 3 | "untuk the report makesure menjawab semua soalan based on the instruction, makesure this report can get the full mark. and dont use sentence like i minta ai buatkan assignment, buatkan ia profesioanl human do the report. adakah oke untuk aku letak like exp_00 or ID tak nampak macam ai buat ke?" | Check the report against every assessed part |
+| 4 | "for the latest github , aku nak yang ade kat github yang betul ii perkara yang aku gunakan sahaja , aku tak nak file ii yang lama ade juga yang tak guna supaya tak bercampuk aduk dan useless ." | Keep only the final files in this repository |

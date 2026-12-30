@@ -36,7 +36,7 @@ cd scripts/web && npm install
 node parity.js <processed_dataset_dir> /tmp/decoded <cleaned_dataset_dir>
 ```
 
-Writes `reports/web/parity_results.json`.
+Writes `results/tables/web/parity_results.json`.
 
 | Test | What runs | Correct | Same class as notebook | Max prob. diff |
 |---|---|---|---|---|

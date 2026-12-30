@@ -1,0 +1,14 @@
+sample_id,actual_class,target,target_class,class_probability,positive_map
+COR_01,t-shirt,predicted,t-shirt,0.9999993,True
+COR_02,pants,predicted,pants,0.9999993,True
+COR_03,dress,predicted,dress,0.99999905,True
+COR_04,shorts,predicted,shorts,1.0,True
+COR_05,outwear,predicted,outwear,1.0,True
+ERR_01,t-shirt,predicted,dress,0.97893447,True
+ERR_01,t-shirt,actual,t-shirt,0.02080544,True
+ERR_02,outwear,predicted,t-shirt,0.8451876,True
+ERR_02,outwear,actual,outwear,0.14030641,True
+ERR_03,shorts,predicted,outwear,0.95169616,True
+ERR_03,shorts,actual,shorts,0.04411876,False
+ERR_04,dress,predicted,outwear,0.87700987,True
+ERR_04,dress,actual,dress,0.12284166,True
